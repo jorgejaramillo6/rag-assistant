@@ -1,0 +1,19 @@
+services:                       # Aquí se listan todos los contenedores del proyecto
+
+  db:                           # Nombre del servicio. Laravel lo usará como "host" para conectarse
+    image: pgvector/pgvector:pg17   # Imagen oficial: Postgres 17 con pgvector ya instalado
+    environment:                # Variables que la imagen usa al iniciarse por primera vez
+      POSTGRES_USER: rag        # Usuario de la base
+      POSTGRES_PASSWORD: rag    # Contraseña (solo para desarrollo local)
+      POSTGRES_DB: rag          # Base de datos que se crea automáticamente
+    ports:
+      - "5432:5432"             # "puerto_en_tu_windows:puerto_dentro_del_contenedor"
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # Guarda los datos en el volumen "pgdata"
+    healthcheck:                # Docker pregunta cada 5 s: "¿la base ya acepta conexiones?"
+      test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
+      interval: 5s
+      retries: 10
+
+volumes:                        # Declaración de los volúmenes con nombre (al nivel de "services")
+  pgdata:
