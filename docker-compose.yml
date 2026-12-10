@@ -15,5 +15,13 @@ services:                       # Aquí se listan todos los contenedores del pro
       interval: 5s
       retries: 10
 
+  app:
+    build: ./docker/php          # En vez de "image", construye desde tu Dockerfile
+    volumes:
+      - ./app:/var/www/html      # Tu carpeta app de Windows aparece dentro del contenedor
+    depends_on:
+      db:
+        condition: service_healthy   # Espera a que la base esté "healthy"
+
 volumes:                        # Declaración de los volúmenes con nombre (al nivel de "services")
   pgdata:
