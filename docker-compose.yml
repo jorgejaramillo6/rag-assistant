@@ -16,6 +16,9 @@ services:
 
   app:
     build: ./docker/php
+    user: "1000:1000"
+    environment:
+      HOME: /tmp
     volumes:
       - ./app:/var/www/html
     ports:
@@ -27,6 +30,7 @@ services:
 
   vite:
     image: node:22
+    user: "1000:1000"
     working_dir: /var/www/html
     volumes:
       - ./app:/var/www/html
