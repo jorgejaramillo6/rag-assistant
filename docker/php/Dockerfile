@@ -9,6 +9,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-install pdo_pgsql pgsql zip intl bcmath pcntl \
     && rm -rf /var/lib/apt/lists/*
 
+# Configuración de PHP para desarrollo: cachear el código compilado
+RUN { \
+        echo 'opcache.enable=1'; \
+        echo 'opcache.enable_cli=1'; \
+        echo 'opcache.validate_timestamps=1'; \
+        echo 'opcache.revalidate_freq=2'; \
+        echo 'realpath_cache_size=4096K'; \
+        echo 'realpath_cache_ttl=600'; \
+    } > /usr/local/etc/php/conf.d/dev-performance.ini
+
 # Copia Composer desde su imagen oficial (no hay que instalarlo a mano)
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

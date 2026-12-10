@@ -1,27 +1,38 @@
-services:                       # Aquí se listan todos los contenedores del proyecto
-
-  db:                           # Nombre del servicio. Laravel lo usará como "host" para conectarse
-    image: pgvector/pgvector:pg17   # Imagen oficial: Postgres 17 con pgvector ya instalado
-    environment:                # Variables que la imagen usa al iniciarse por primera vez
-      POSTGRES_USER: rag        # Usuario de la base
-      POSTGRES_PASSWORD: rag    # Contraseña (solo para desarrollo local)
-      POSTGRES_DB: rag          # Base de datos que se crea automáticamente
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+      POSTGRES_DB: rag
     ports:
-      - "5432:5432"             # "puerto_en_tu_windows:puerto_dentro_del_contenedor"
+      - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data   # Guarda los datos en el volumen "pgdata"
-    healthcheck:                # Docker pregunta cada 5 s: "¿la base ya acepta conexiones?"
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
       interval: 5s
       retries: 10
 
   app:
-    build: ./docker/php          # En vez de "image", construye desde tu Dockerfile
+    build: ./docker/php
     volumes:
-      - ./app:/var/www/html      # Tu carpeta app de Windows aparece dentro del contenedor
+      - ./app:/var/www/html
+    ports:
+      - "8000:8000"
+    command: php artisan serve --host=0.0.0.0 --port=8000 --no-reload
     depends_on:
       db:
-        condition: service_healthy   # Espera a que la base esté "healthy"
+        condition: service_healthy
 
-volumes:                        # Declaración de los volúmenes con nombre (al nivel de "services")
+  vite:
+    image: node:22
+    working_dir: /var/www/html
+    volumes:
+      - ./app:/var/www/html
+    ports:
+      - "5173:5173"
+    command: npm run dev -- --host
+
+volumes:
   pgdata:
