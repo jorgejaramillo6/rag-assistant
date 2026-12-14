@@ -38,5 +38,14 @@ services:
       - "5173:5173"
     command: npm run dev -- --host
 
+
+  ml:
+    build: ./ml
+    command: uvicorn service.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./ml/service:/srv/service
+    ports:
+      - "8001:8000"
+
 volumes:
   pgdata:
