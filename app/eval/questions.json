@@ -1,0 +1,54 @@
+[
+    {
+        "question": "¿Cuál es la compensación fija mensual?",
+        "pages": [5],
+        "answer_contains": ["10.300.000"],
+        "note": "VERIFICAR en el PDF: el chat también dijo 9.500.000 (¿base vs total?)"
+    },
+    {
+        "question": "¿Cuál es el cargo del contrato?",
+        "pages": [1],
+        "answer_contains": ["full stack"]
+    },
+    {
+        "question": "¿Cuál es el número del contrato?",
+        "pages": [1],
+        "answer_contains": ["NSL-RH-2026"]
+    },
+    {
+        "question": "¿En qué horario es obligatorio estar disponible?",
+        "pages": [5],
+        "answer_contains": ["9:00"]
+    },
+    {
+        "question": "¿Cuánto es el beneficio para gimnasio o cursos?",
+        "pages": [5],
+        "answer_contains": ["150.000"]
+    },
+    {
+        "question": "¿Cuánto me van a pagar?",
+        "pages": [5, 14],
+        "answer_contains": ["10.300.000", "9.500.000"],
+        "note": "Pregunta coloquial: prueba la búsqueda semántica"
+    },
+    {
+        "question": "¿Qué dice la cláusula de confidencialidad?",
+        "pages": [8, 16],
+        "answer_contains": []
+    },
+    {
+        "question": "¿Quién ganó el mundial 2022?",
+        "pages": [],
+        "answer_contains": []
+    },
+    {
+        "question": "¿Cuál es la capital de Francia?",
+        "pages": [],
+        "answer_contains": []
+    },
+    {
+        "question": "¿Cuánto cuesta un iPhone 15?",
+        "pages": [],
+        "answer_contains": []
+    }
+]

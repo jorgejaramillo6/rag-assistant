@@ -21,7 +21,7 @@ class HybridSearch
     private const CANDIDATES = 20;
 
     /**
-     * NUEVO: palabras vacías en español. Aparecen en casi todos los textos,
+     * Palabras vacías en español. Aparecen en casi todos los textos,
      * así que no ayudan a encontrar nada y solo meten ruido.
      */
     private const STOPWORDS = [
@@ -50,7 +50,7 @@ class HybridSearch
         //    (consulta preparada: nunca concatenamos texto del usuario en el SQL).
         $rows = DB::select(self::SQL, [
             $vector,                        // params.embedding
-            $this->keywordQuery($query),    // CAMBIO: params.tsquery ya filtrado
+            $this->keywordQuery($query),    // params.tsquery ya filtrado
             self::RRF_K,                    // params.rrf_k
             $user->id,                      // allowed: solo documentos del usuario...
             DocumentStatus::Ready->value,   // ...que ya estén procesados
@@ -72,9 +72,10 @@ class HybridSearch
     }
 
     /**
-     * NUEVO: arma la consulta de palabras para Postgres.
+     * Arma la consulta de palabras para Postgres.
      * "¿Cuánto me van a pagar?" → "pagar"
      * "¿Qué pasa si renuncio antes?" → "pasa | renuncio | antes"
+     * (Postgres después reduce cada término a su raíz: renuncio → renunci)
      */
     private function keywordQuery(string $query): string
     {
@@ -88,8 +89,6 @@ class HybridSearch
         );
 
         // "|" = OR: basta con que el chunk contenga uno de los términos.
-        // Si no queda ningún término, devolvemos '' y la búsqueda por palabras
-        // simplemente no aporta (manda la semántica).
         return implode(' | ', $terms);
     }
 
@@ -98,8 +97,8 @@ class HybridSearch
         WITH params AS (
             SELECT
                 ?::vector AS embedding,
-                -- CAMBIO: los términos ya vienen limpios desde PHP ("pagar | sueldo")
-                to_tsquery('simple', ?) AS tsquery,
+                -- CAMBIO: 'es_unaccent' = español con raíces y sin tildes
+                to_tsquery('es_unaccent', ?) AS tsquery,
                 ?::int AS rrf_k
         ),
 
@@ -121,13 +120,14 @@ class HybridSearch
         ),
 
         -- Búsqueda por palabras: @@ = "el texto calza con la consulta" (usa el índice GIN)
+        -- CAMBIO: misma expresión EXACTA que el índice de la migración
         keyword AS (
             SELECT id, ROW_NUMBER() OVER (ORDER BY score DESC) AS rank
             FROM (
-                SELECT c.id, ts_rank_cd(to_tsvector('simple', c.content), p.tsquery) AS score
+                SELECT c.id, ts_rank_cd(to_tsvector('es_unaccent', replace(c.content, '/', ' ')), p.tsquery) AS score
                 FROM chunks c, params p
                 WHERE c.document_id IN (SELECT id FROM allowed)
-                  AND to_tsvector('simple', c.content) @@ p.tsquery
+                  AND to_tsvector('es_unaccent', replace(c.content, '/', ' ')) @@ p.tsquery
                 ORDER BY score DESC
                 LIMIT ?
             ) t
