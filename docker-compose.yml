@@ -28,6 +28,30 @@ services:
       db:
         condition: service_healthy
 
+  # ── NUEVO ──────────────────────────────────────────────────────────
+  # Worker de colas: misma imagen y mismo código que "app", pero en vez
+  # de servir la web, se queda escuchando la tabla "jobs" y ejecuta los
+  # Jobs pendientes (ej: ProcessDocument).
+  queue:
+    build: ./docker/php
+    user: "1000:1000"
+    environment:
+      HOME: /tmp
+    working_dir: /var/www/html
+    volumes:
+      - ./app:/var/www/html
+    # --tries=3  → reintenta hasta 3 veces si algo falla temporalmente
+    # --timeout  → corta un Job colgado a los 180 s
+    # --sleep=3  → si no hay Jobs, revisa de nuevo cada 3 s
+    command: php artisan queue:work --tries=3 --timeout=180 --sleep=3
+    depends_on:
+      db:
+        condition: service_healthy
+      ml:
+        condition: service_started
+    restart: unless-stopped
+  # ───────────────────────────────────────────────────────────────────
+
   vite:
     image: node:22
     user: "1000:1000"

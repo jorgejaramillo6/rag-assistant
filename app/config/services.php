@@ -13,6 +13,10 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
+        // Microservicio Python (extracción de PDF + embeddings)
+    'ml' => [
+        'url' => env('ML_SERVICE_URL', 'http://ml:8000'),
+    ],
 
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
