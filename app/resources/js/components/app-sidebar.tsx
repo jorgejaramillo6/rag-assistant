@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { FileText, Folder, LayoutGrid } from 'lucide-react'; // CAMBIO: +FileText, -BookOpen
+import { FileText, Folder, LayoutGrid, MessageSquare } from 'lucide-react';
 import AppLogo from './app-logo';
 
 // Menú principal (parte de arriba del sidebar)
@@ -14,11 +14,17 @@ const mainNavItems: NavItem[] = [
         url: '/dashboard',
         icon: LayoutGrid,
     },
-    // NUEVO: página de subida y estado de documentos
+    // Página de subida y estado de documentos
     {
         title: 'Documentos',
         url: '/documents',
         icon: FileText,
+    },
+    // NUEVO: chat RAG con respuestas en streaming
+    {
+        title: 'Chat',
+        url: '/chat',
+        icon: MessageSquare,
     },
 ];
 
@@ -26,7 +32,7 @@ const mainNavItems: NavItem[] = [
 const footerNavItems: NavItem[] = [
     {
         title: 'Repositorio',
-        url: 'https://github.com/jorgejaramillo6/rag-assistant', // CAMBIO: tu repo
+        url: 'https://github.com/jorgejaramillo6/rag-assistant',
         icon: Folder,
     },
 ];
