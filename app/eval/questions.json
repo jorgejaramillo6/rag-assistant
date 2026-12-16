@@ -58,11 +58,11 @@
         "pages": [4],
         "answer_contains": ["hibrida"]
     },
-    {
+        {
         "question": "¿Puedo trabajar desde mi casa?",
-        "pages": [4],
-        "answer_contains": ["hibrida", "dos (2) dias", "2 dias"],
-        "note": "Coloquial: no usa 'modalidad' ni 'remoto'"
+        "pages": [4, 5],
+        "answer_contains": ["hibrida", "domicilio", "remoto", "tres (3)", "3 dias", "dos (2) dias", "2 dias"],
+        "note": "Coloquial. La respuesta está repartida: pág. 4 (híbrida) y pág. 5 (3 días desde el domicilio)"
     },
     {
         "question": "¿Quién ganó el mundial 2022?",
