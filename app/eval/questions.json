@@ -7,8 +7,9 @@
     },
     {
         "question": "¿Cuál es el cargo del contrato?",
-        "pages": [1],
-        "answer_contains": ["full stack"]
+        "pages": [1, 4],
+        "answer_contains": ["full stack"],
+        "note": "CAMBIO: el cargo también aparece en la pág. 4"
     },
     {
         "question": "¿Cuál es el número del contrato?",
@@ -35,6 +36,33 @@
         "question": "¿Qué dice la cláusula de confidencialidad?",
         "pages": [8, 16],
         "answer_contains": []
+    },
+    {
+        "question": "¿Cuántos días de vacaciones tengo?",
+        "pages": [9],
+        "answer_contains": ["15", "quince"]
+    },
+    {
+        "question": "¿Cuánto descanso me dan al año?",
+        "pages": [9],
+        "answer_contains": ["15", "quince"],
+        "note": "Coloquial: no usa la palabra 'vacaciones'"
+    },
+    {
+        "question": "¿Cuántos días extralegales de vacaciones me dan?",
+        "pages": [9],
+        "answer_contains": ["3", "tres"]
+    },
+    {
+        "question": "¿Cuál es la modalidad de trabajo?",
+        "pages": [4],
+        "answer_contains": ["hibrida"]
+    },
+    {
+        "question": "¿Puedo trabajar desde mi casa?",
+        "pages": [4],
+        "answer_contains": ["hibrida", "dos (2) dias", "2 dias"],
+        "note": "Coloquial: no usa 'modalidad' ni 'remoto'"
     },
     {
         "question": "¿Quién ganó el mundial 2022?",
