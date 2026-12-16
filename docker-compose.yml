@@ -28,7 +28,6 @@ services:
       db:
         condition: service_healthy
 
-  # ── NUEVO ──────────────────────────────────────────────────────────
   # Worker de colas: misma imagen y mismo código que "app", pero en vez
   # de servir la web, se queda escuchando la tabla "jobs" y ejecuta los
   # Jobs pendientes (ej: ProcessDocument).
@@ -40,9 +39,6 @@ services:
     working_dir: /var/www/html
     volumes:
       - ./app:/var/www/html
-    # --tries=3  → reintenta hasta 3 veces si algo falla temporalmente
-    # --timeout  → corta un Job colgado a los 180 s
-    # --sleep=3  → si no hay Jobs, revisa de nuevo cada 3 s
     command: php artisan queue:work --tries=3 --timeout=180 --sleep=3
     depends_on:
       db:
@@ -50,7 +46,6 @@ services:
       ml:
         condition: service_started
     restart: unless-stopped
-  # ───────────────────────────────────────────────────────────────────
 
   vite:
     image: node:22
@@ -71,6 +66,32 @@ services:
     ports:
       - "8001:8000"
 
+  # ── NUEVO ──────────────────────────────────────────────────────────
+  # Servidor de modelos de lenguaje (LLM) local.
+  # Laravel le habla por HTTP en http://ollama:11434
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      # Los modelos pesan GB: el volumen evita re-descargarlos
+      - ollama:/root/.ollama
+    ports:
+      - "11434:11434"
+    environment:
+      # Mantiene el modelo cargado en la GPU 30 min tras la última pregunta
+      # (cargarlo tarda unos segundos; así la 2ª pregunta responde al tiro)
+      OLLAMA_KEEP_ALIVE: 30m
+    # Le da acceso a tu GPU NVIDIA (RTX 2050) al contenedor
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+  # ───────────────────────────────────────────────────────────────────
+
 volumes:
   pgdata:
   mlmodels:
+  ollama:

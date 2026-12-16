@@ -38,5 +38,15 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    // Qué LLM usar para redactar respuestas: 'ollama' (local) o, más adelante, 'claude'
+    'llm' => [
+        'provider' => env('LLM_PROVIDER', 'ollama'),
+    ],
+
+    // Servidor de modelos local
+    'ollama' => [
+        'url' => env('OLLAMA_URL', 'http://ollama:11434'),
+        'model' => env('OLLAMA_MODEL', 'qwen2.5:3b'),
+    ],
 
 ];
