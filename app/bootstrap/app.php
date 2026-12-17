@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureMenuAccess;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+        ]);
+
+        // Uso: ->middleware('menu:documents') — ver App\Enums\Menu
+        $middleware->alias([
+            'menu' => EnsureMenuAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

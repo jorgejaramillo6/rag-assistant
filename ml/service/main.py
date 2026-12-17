@@ -48,13 +48,24 @@ class ProcessResponse(BaseModel):
 # --- Lógica de chunking ---
 
 def chunk_words(text: str) -> list[str]:
-    """Corta un texto en trozos de CHUNK_WORDS palabras, traslapados."""
-    words = text.split()  # separa por espacios y saltos de línea
+    """
+    Corta un texto en trozos de CHUNK_WORDS palabras, traslapados, CONSERVANDO
+    los saltos de línea. En una tabla cada fila es una línea: si se aplanan,
+    "Área Presupuesto Real / Operaciones 620 672" queda como una sola tira de
+    números y el modelo no sabe qué número corresponde a qué columna.
+    """
+    # Cada palabra recuerda si cerraba una línea, para reconstruirla después
+    words: list[tuple[str, bool]] = []
+    for line in text.splitlines():
+        line_words = line.split()
+        words += [(w, i == len(line_words) - 1) for i, w in enumerate(line_words)]
+
     step = CHUNK_WORDS - OVERLAP_WORDS  # cuánto avanza cada chunk: 80 palabras
     chunks = []
 
     for start in range(0, len(words), step):
-        chunks.append(" ".join(words[start:start + CHUNK_WORDS]))
+        piece = words[start:start + CHUNK_WORDS]
+        chunks.append("".join(w + ("\n" if ends_line else " ") for w, ends_line in piece).strip())
         if start + CHUNK_WORDS >= len(words):
             break  # este chunk ya llegó al final; no crear uno repetido
 

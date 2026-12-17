@@ -26,11 +26,19 @@ class AskQuestion extends Command
 
         $question = $this->argument('question');
 
-        // 1) Fuentes primero (así se ve qué le pasamos al modelo)
-        $hits = $rag->retrieve($user, $question);
+        $start = microtime(true);
+
+        // 1) Qué entendió y qué fuentes encontró (así se ve qué le pasamos al modelo)
+        $plan = $rag->prepare($user, $question);
+        $u = $plan->understanding;
+
+        $this->info('Entendido:');
+        $this->line("  intención: {$u->intent}".($u->fallback ? ' (falló el paso de entender)' : ''));
+        $this->line("  búsqueda:  {$u->searchQuery}");
+        $this->newLine();
 
         $this->info('Fuentes:');
-        foreach ($hits->values() as $i => $h) {
+        foreach ($plan->hits->values() as $i => $h) {
             $this->line(sprintf('  [%d] %s, pág. %d', $i + 1, $h->documentName, $h->page));
         }
 
@@ -38,9 +46,7 @@ class AskQuestion extends Command
         $this->newLine();
         $this->info('Respuesta:');
 
-        $start = microtime(true);
-
-        foreach ($rag->stream($question, $hits) as $piece) {
+        foreach ($rag->answer($user, $question, $plan) as $piece) {
             $this->output->write($piece); // write (sin salto de línea) = efecto "escribiendo"
         }
 
