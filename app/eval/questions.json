@@ -1,82 +1,218 @@
 [
     {
         "question": "¿Cuál es la compensación fija mensual?",
-        "pages": [5],
+        "sources": [{ "document": "Contrato_FullStack", "pages": [5] }],
         "answer_contains": ["10.300.000"],
         "note": "VERIFICAR en el PDF: el chat también dijo 9.500.000 (¿base vs total?)"
     },
     {
         "question": "¿Cuál es el cargo del contrato?",
-        "pages": [1, 4],
+        "sources": [{ "document": "Contrato_FullStack", "pages": [1, 4] }],
         "answer_contains": ["full stack"],
-        "note": "CAMBIO: el cargo también aparece en la pág. 4"
+        "note": "El cargo también aparece en la pág. 4"
     },
     {
         "question": "¿Cuál es el número del contrato?",
-        "pages": [1],
+        "sources": [{ "document": "Contrato_FullStack", "pages": [1] }],
         "answer_contains": ["NSL-RH-2026"]
     },
     {
         "question": "¿En qué horario es obligatorio estar disponible?",
-        "pages": [5],
+        "sources": [{ "document": "Contrato_FullStack", "pages": [5] }],
         "answer_contains": ["9:00"]
     },
     {
         "question": "¿Cuánto es el beneficio para gimnasio o cursos?",
-        "pages": [5],
+        "sources": [{ "document": "Contrato_FullStack", "pages": [5] }],
         "answer_contains": ["150.000"]
     },
     {
         "question": "¿Cuánto me van a pagar?",
-        "pages": [5, 14],
+        "sources": [{ "document": "Contrato_FullStack", "pages": [5, 14] }],
         "answer_contains": ["10.300.000", "9.500.000"],
         "note": "Pregunta coloquial: prueba la búsqueda semántica"
     },
     {
         "question": "¿Qué dice la cláusula de confidencialidad?",
-        "pages": [8, 16],
+        "sources": [{ "document": "Contrato_FullStack", "pages": [8, 16] }],
         "answer_contains": []
     },
     {
         "question": "¿Cuántos días de vacaciones tengo?",
-        "pages": [9],
-        "answer_contains": ["15", "quince"]
+        "sources": [
+            { "document": "Contrato_FullStack", "pages": [9] },
+            { "document": "RH-POL-002", "pages": [1] }
+        ],
+        "answer_contains": ["15", "quince"],
+        "note": "Ambigua a propósito: el contrato y la política de vacaciones dicen 15 días"
     },
     {
         "question": "¿Cuánto descanso me dan al año?",
-        "pages": [9],
+        "sources": [
+            { "document": "Contrato_FullStack", "pages": [9] },
+            { "document": "RH-POL-002", "pages": [1] }
+        ],
         "answer_contains": ["15", "quince"],
         "note": "Coloquial: no usa la palabra 'vacaciones'"
     },
     {
         "question": "¿Cuántos días extralegales de vacaciones me dan?",
-        "pages": [9],
+        "sources": [{ "document": "Contrato_FullStack", "pages": [9] }],
         "answer_contains": ["3", "tres"]
     },
     {
         "question": "¿Cuál es la modalidad de trabajo?",
-        "pages": [4],
+        "sources": [{ "document": "Contrato_FullStack", "pages": [4] }],
         "answer_contains": ["hibrida"]
     },
-        {
+    {
         "question": "¿Puedo trabajar desde mi casa?",
-        "pages": [4, 5],
-        "answer_contains": ["hibrida", "domicilio", "remoto", "tres (3)", "3 dias", "dos (2) dias", "2 dias"],
-        "note": "Coloquial. La respuesta está repartida: pág. 4 (híbrida) y pág. 5 (3 días desde el domicilio)"
+        "sources": [
+            { "document": "Contrato_FullStack", "pages": [4, 5] },
+            { "document": "RH-POL-002", "pages": [1] }
+        ],
+        "answer_contains": ["hibrida", "domicilio", "remoto", "distancia", "tres (3)", "3 dias", "dos (2) dias", "2 dias"],
+        "note": "Coloquial. Contrato (híbrida, 3 días) o política de teletrabajo (2 días por semana)"
+    },
+
+    {
+        "question": "¿Cuántos atrasos en un mes generan una amonestación escrita?",
+        "sources": [{ "document": "RH-REG-001", "pages": [1] }],
+        "answer_contains": ["3 atrasos", "tres atrasos"]
     },
     {
+        "question": "¿Cuál es el máximo de horas extra por día?",
+        "sources": [{ "document": "RH-REG-001", "pages": [1] }],
+        "answer_contains": ["2 horas", "dos horas"]
+    },
+    {
+        "question": "¿De cuánto puede ser una multa por no cumplir el reglamento interno?",
+        "sources": [{ "document": "RH-REG-001", "pages": [2] }],
+        "answer_contains": ["25%", "25 %", "25 por ciento"]
+    },
+    {
+        "question": "¿Cuántos días de permiso me dan si me caso?",
+        "sources": [{ "document": "RH-POL-002", "pages": [1] }],
+        "answer_contains": ["5 dias", "cinco dias"],
+        "note": "El dato está en una tabla"
+    },
+    {
+        "question": "¿Cuánto es el bono escolar?",
+        "sources": [{ "document": "RH-POL-002", "pages": [1] }],
+        "answer_contains": ["60.000"]
+    },
+    {
+        "question": "¿Con cuánta anticipación debo avisar si no puedo llegar a mi turno?",
+        "sources": [{ "document": "OP-PRO-003", "pages": [1] }],
+        "answer_contains": ["2 horas", "dos horas"]
+    },
+    {
+        "question": "¿Cada cuántas horas se cambia el aceite del compresor CX-200?",
+        "sources": [{ "document": "OP-MAN-004", "pages": [1] }],
+        "answer_contains": ["2.000"],
+        "note": "El dato está en una tabla"
+    },
+    {
+        "question": "¿Qué significa el código de falla F04?",
+        "sources": [{ "document": "OP-MAN-004", "pages": [1] }],
+        "answer_contains": ["filtro de aire"],
+        "note": "El dato está en una tabla"
+    },
+    {
+        "question": "¿Quién puede retirar un candado de bloqueo?",
+        "sources": [{ "document": "SS-PRO-005", "pages": [1] }],
+        "answer_contains": ["lo instalo"]
+    },
+    {
+        "question": "¿A qué zona de seguridad evacúa la bodega?",
+        "sources": [{ "document": "SS-PLN-006", "pages": [1] }],
+        "answer_contains": ["zs-2", "cancha"],
+        "note": "El dato está en una tabla"
+    },
+    {
+        "question": "¿Cuántos simulacros de evacuación se hacen al año?",
+        "sources": [{ "document": "SS-PLN-006", "pages": [1] }],
+        "answer_contains": ["2 simulacros", "dos simulacros", "dos veces", "2 veces"]
+    },
+    {
+        "question": "¿Cuál es el tope de alojamiento por noche en Santiago?",
+        "sources": [{ "document": "FI-POL-007", "pages": [1] }],
+        "answer_contains": ["90.000"],
+        "note": "El dato está en una tabla"
+    },
+    {
+        "question": "¿Quién aprueba una rendición de gastos de $500.000?",
+        "sources": [{ "document": "FI-POL-007", "pages": [1] }],
+        "answer_contains": ["gerente del area"],
+        "note": "Tabla de rangos: hay que razonar en qué tramo cae el monto"
+    },
+    {
+        "question": "En el informe de ejecución presupuestaria, ¿cuál es el presupuesto del área de Operaciones?",
+        "sources": [{ "document": "FI-INF-008", "pages": [1] }],
+        "answer_contains": ["620"],
+        "note": "Regresión: con el texto aplanado respondía 1.250 (el total de la empresa)"
+    },
+    {
+        "question": "¿Cuánto gastó realmente Recursos Humanos en el tercer trimestre?",
+        "sources": [{ "document": "FI-INF-008", "pages": [1] }],
+        "answer_contains": ["189"],
+        "note": "Columna 'Real' de la tabla"
+    },
+    {
+        "question": "¿Por qué Operaciones se pasó del presupuesto en el tercer trimestre?",
+        "sources": [{ "document": "FI-INF-008", "pages": [1] }],
+        "answer_contains": ["ct-7", "correa"]
+    },
+    {
+        "question": "¿Puedo aceptar un regalo de $50.000 de un proveedor?",
+        "sources": [{ "document": "GE-COD-009", "pages": [1] }],
+        "answer_contains": ["30.000"]
+    },
+
+    {
+        "question": "¿y los extralegales?",
+        "history": [
+            { "role": "user", "content": "¿Cuántos días de vacaciones tengo según mi contrato?" },
+            { "role": "assistant", "content": "Tienes 15 días hábiles de vacaciones [1]." }
+        ],
+        "sources": [{ "document": "Contrato_FullStack", "pages": [9] }],
+        "answer_contains": ["3", "tres"],
+        "note": "Seguimiento: sin memoria no se sabe de qué se habla"
+    },
+    {
+        "question": "¿y en regiones?",
+        "history": [
+            { "role": "user", "content": "¿Cuál es el tope de alojamiento por noche en Santiago?" },
+            { "role": "assistant", "content": "El tope es de $90.000 por noche [1]." }
+        ],
+        "sources": [{ "document": "FI-POL-007", "pages": [1] }],
+        "answer_contains": ["70.000"],
+        "note": "Seguimiento sobre una tabla"
+    },
+    {
+        "question": "¿y el F02?",
+        "history": [
+            { "role": "user", "content": "¿Qué significa el código de falla F04 del compresor?" },
+            { "role": "assistant", "content": "F04 significa filtro de aire obstruido [1]." }
+        ],
+        "sources": [{ "document": "OP-MAN-004", "pages": [1] }],
+        "answer_contains": ["presion baja", "baja presion", "presion en la linea es baja"],
+        "note": "Seguimiento con un código"
+    },
+
+    {
         "question": "¿Quién ganó el mundial 2022?",
-        "pages": [],
+        "sources": [],
         "answer_contains": []
     },
     {
         "question": "¿Cuál es la capital de Francia?",
-        "pages": [],
+        "sources": [],
         "answer_contains": []
     },
     {
         "question": "¿Cuánto cuesta un iPhone 15?",
-        "pages": [],
+        "sources": [],
         "answer_contains": []
     }
 ]

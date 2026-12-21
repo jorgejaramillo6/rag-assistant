@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\DocumentStatus;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -35,14 +34,25 @@ class HybridSearch
         'un', 'una', 'unas', 'uno', 'unos', 'va', 'van', 'voy', 'y', 'ya', 'yo',
     ];
 
-    // Laravel "inyecta" el EmbeddingClient automáticamente (service container).
-    public function __construct(private EmbeddingClient $embeddings) {}
+    // Laravel "inyecta" las dependencias automáticamente (service container).
+    public function __construct(
+        private EmbeddingClient $embeddings,
+        private DocumentAccess $access, // CAMBIO: la regla de acceso decide dónde se busca
+    ) {}
 
     /**
      * @return Collection<int, SearchHit>
      */
-    public function search(User $user, string $query, int $limit = 5): Collection
+    public function search(User $user, string $query, int $limit = 5, ?SearchScope $scope = null): Collection
     {
+        // 0) ¿En qué documentos puede buscar este usuario? (permisos + alcance del chat + ready)
+        $documentIds = $this->access->searchableDocumentIds($user, $scope);
+
+        // Nada permitido = nada que buscar. Ni siquiera llamamos al servicio de embeddings.
+        if ($documentIds === []) {
+            return collect();
+        }
+
         // 1) Pregunta → vector, con el mismo modelo que los chunks.
         $vector = (string) new Vector($this->embeddings->embed($query));
 
@@ -52,8 +62,7 @@ class HybridSearch
             $vector,                        // params.embedding
             $this->keywordQuery($query),    // params.tsquery ya filtrado
             self::RRF_K,                    // params.rrf_k
-            $user->id,                      // allowed: solo documentos del usuario...
-            DocumentStatus::Ready->value,   // ...que ya estén procesados
+            $this->toPgArray($documentIds), // allowed: documentos permitidos por DocumentAccess
             self::CANDIDATES,               // LIMIT semántica
             self::CANDIDATES,               // LIMIT palabras
             $limit,                         // LIMIT final
@@ -69,6 +78,24 @@ class HybridSearch
             semanticRank: $r->semantic_rank !== null ? (int) $r->semantic_rank : null,
             keywordRank: $r->keyword_rank !== null ? (int) $r->keyword_rank : null,
         ));
+    }
+
+    /**
+     * Lista de IDs → literal de arreglo de Postgres: ['a','b'] → '{a,b}'.
+     * Los ULID solo tienen letras y números, así que no hay nada que escapar;
+     * igual lo validamos para que un ID raro nunca llegue al SQL.
+     *
+     * @param  list<string>  $ids
+     */
+    private function toPgArray(array $ids): string
+    {
+        foreach ($ids as $id) {
+            if (! preg_match('/^[0-9a-z]{26}$/i', $id)) {
+                throw new \InvalidArgumentException("ID de documento inválido: {$id}");
+            }
+        }
+
+        return '{'.implode(',', $ids).'}';
     }
 
     /**
@@ -102,9 +129,10 @@ class HybridSearch
                 ?::int AS rrf_k
         ),
 
-        -- Seguridad: un usuario solo busca en SUS documentos listos
+        -- Seguridad: solo los documentos que permite DocumentAccess
+        -- (permisos por colección + alcance del chat + estado ready)
         allowed AS (
-            SELECT id FROM documents WHERE user_id = ? AND status = ?
+            SELECT unnest(?::char(26)[]) AS id
         ),
 
         -- Búsqueda semántica: <=> es distancia coseno (usa el índice HNSW)

@@ -1,7 +1,17 @@
 import { LucideIcon } from 'lucide-react';
 
+/** Un menú que el perfil del usuario permite ver (viene de App\Enums\Menu). */
+export interface MenuItem {
+    key: string;
+    label: string;
+    group: 'Principal' | 'Administración';
+    url: string;
+}
+
 export interface Auth {
     user: User;
+    profile: string | null; // nombre del perfil (null = sin perfil asignado)
+    menus: MenuItem[];
 }
 
 export interface BreadcrumbItem {
@@ -23,8 +33,8 @@ export interface NavItem {
 
 export interface SharedData {
     name: string;
-    quote: { message: string; author: string };
     auth: Auth;
+    flash: { success: string | null };
     [key: string]: unknown;
 }
 

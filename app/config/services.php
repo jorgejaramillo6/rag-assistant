@@ -13,7 +13,7 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
-        // Microservicio Python (extracción de PDF + embeddings)
+    // Microservicio Python (extracción de PDF + embeddings)
     'ml' => [
         'url' => env('ML_SERVICE_URL', 'http://ml:8000'),
     ],
@@ -43,10 +43,19 @@ return [
         'provider' => env('LLM_PROVIDER', 'ollama'),
     ],
 
+    // Cómo decide el asistente: 'workflow' (flujo fijo: entender → buscar)
+    // o 'tools' (llamado a funciones: el modelo elige las herramientas)
+    'assistant' => [
+        'mode' => env('ASSISTANT_MODE', 'workflow'),
+    ],
+
     // Servidor de modelos local
     'ollama' => [
         'url' => env('OLLAMA_URL', 'http://ollama:11434'),
         'model' => env('OLLAMA_MODEL', 'qwen2.5:3b'),
+        // Modelo para ENTENDER la pregunta (clasificar y reescribir). Puede ser
+        // distinto, más chico y rápido, que el que redacta. Vacío = el mismo.
+        'understanding_model' => env('OLLAMA_UNDERSTANDING_MODEL'),
     ],
 
 ];

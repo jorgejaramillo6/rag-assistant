@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { AlertCircle, CheckCircle2, FileText, Loader2, Upload } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileText, Loader2, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +14,7 @@ type DocumentStatus = 'pending' | 'processing' | 'ready' | 'failed';
 type DocumentItem = {
     id: string;
     name: string;
+    collection: string; // nombre del recurso (carpeta)
     size_bytes: number;
     pages: number | null;
     status: DocumentStatus;
@@ -21,6 +22,15 @@ type DocumentItem = {
     finished: boolean;
     error: string | null;
     created_at: string;
+    can_delete: boolean; // admin, o perfil con "Gestión" en ese recurso
+};
+
+/** Recurso donde el usuario puede subir (el backend ya filtró por permisos). */
+type UploadCollection = { id: string; name: string };
+
+type Props = {
+    documents: DocumentItem[];
+    uploadCollections: UploadCollection[];
 };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Documentos', href: '/documents' }];
@@ -43,8 +53,11 @@ function formatBytes(bytes: number): string {
     return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export default function DocumentsIndex({ documents }: { documents: DocumentItem[] }) {
+export default function DocumentsIndex({ documents, uploadCollections }: Props) {
     const inputRef = useRef<HTMLInputElement>(null);
+    // Recurso destino de la subida (por defecto, el primero disponible)
+    const [collectionId, setCollectionId] = useState(uploadCollections[0]?.id ?? '');
+    const canUpload = uploadCollections.length > 0; // los lectores no pueden subir
     const [dragging, setDragging] = useState(false); // ¿hay un archivo encima de la zona?
     const [progress, setProgress] = useState<number | null>(null); // % de subida (null = no subiendo)
     const [error, setError] = useState<string | null>(null);
@@ -73,19 +86,25 @@ export default function DocumentsIndex({ documents }: { documents: DocumentItem[
 
         router.post(
             '/documents',
-            { file },
+            { file, collection_id: collectionId },
             {
                 forceFormData: true, // multipart/form-data, necesario para archivos
                 preserveScroll: true,
                 onProgress: (e) => setProgress(e?.percentage ?? 0),
-                // Errores de validación del controller ("Ya subiste este documento", etc.)
-                onError: (errors) => setError(errors.file ?? 'No se pudo subir el archivo.'),
+                // Errores de validación del controller ("Este documento ya está en…", etc.)
+                onError: (errors) => setError(errors.file ?? errors.collection_id ?? 'No se pudo subir el archivo.'),
                 onFinish: () => {
                     setProgress(null);
                     if (inputRef.current) inputRef.current.value = ''; // permite re-elegir el mismo archivo
                 },
             },
         );
+    }
+
+    // ─── Borrar ─────────────────────────────────────────────────────────────
+    function remove(doc: DocumentItem) {
+        if (!confirm(`¿Borrar «${doc.name}»? Se elimina el archivo y todo lo que se aprendió de él.`)) return;
+        router.delete(`/documents/${doc.id}`, { preserveScroll: true });
     }
 
     function handleDrop(e: DragEvent<HTMLDivElement>) {
@@ -99,84 +118,107 @@ export default function DocumentsIndex({ documents }: { documents: DocumentItem[
             <Head title="Documentos" />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                {/* ─── Zona de subida ─────────────────────────────────────── */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Subir documento</CardTitle>
-                        <CardDescription>El PDF se procesa en segundo plano; puedes seguir usando la app.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => inputRef.current?.click()}
-                            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && inputRef.current?.click()}
-                            onDragOver={(e) => {
-                                e.preventDefault();
-                                setDragging(true);
-                            }}
-                            onDragLeave={() => setDragging(false)}
-                            onDrop={handleDrop}
-                            className={cn(
-                                'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-10 text-center transition-colors',
-                                dragging ? 'border-primary bg-primary/5' : 'border-muted-foreground/25 hover:border-primary/50',
-                                uploading && 'pointer-events-none opacity-60',
-                            )}
-                        >
-                            {uploading ? (
-                                <Loader2 className="size-8 animate-spin text-muted-foreground" />
-                            ) : (
-                                <Upload className="size-8 text-muted-foreground" />
-                            )}
-                            <p className="font-medium">
-                                {uploading ? `Subiendo… ${progress}%` : 'Arrastra un PDF aquí o haz clic para elegirlo'}
-                            </p>
-                            <p className="text-sm text-muted-foreground">Máximo 10 MB · PDF con texto (no escaneado)</p>
+                {/* ─── Zona de subida (solo admin y editores) ─────────────── */}
+                {canUpload && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Subir documento</CardTitle>
+                            <CardDescription>El PDF se procesa en segundo plano; puedes seguir usando la app.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            {/* Recurso destino */}
+                            <label className="flex items-center gap-2 text-sm">
+                                <span className="font-medium">Recurso:</span>
+                                <select
+                                    value={collectionId}
+                                    onChange={(e) => setCollectionId(e.target.value)}
+                                    className="rounded-md border bg-transparent px-2 py-1 text-sm"
+                                >
+                                    {uploadCollections.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
 
-                            {/* Input real, escondido: la zona de arriba lo "clickea" */}
-                            <input
-                                ref={inputRef}
-                                type="file"
-                                accept="application/pdf"
-                                className="hidden"
-                                onChange={(e) => upload(e.target.files?.[0])}
-                            />
-                        </div>
+                            <div
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => inputRef.current?.click()}
+                                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && inputRef.current?.click()}
+                                onDragOver={(e) => {
+                                    e.preventDefault();
+                                    setDragging(true);
+                                }}
+                                onDragLeave={() => setDragging(false)}
+                                onDrop={handleDrop}
+                                className={cn(
+                                    'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-10 text-center transition-colors',
+                                    dragging ? 'border-primary bg-primary/5' : 'border-muted-foreground/25 hover:border-primary/50',
+                                    uploading && 'pointer-events-none opacity-60',
+                                )}
+                            >
+                                {uploading ? (
+                                    <Loader2 className="text-muted-foreground size-8 animate-spin" />
+                                ) : (
+                                    <Upload className="text-muted-foreground size-8" />
+                                )}
+                                <p className="font-medium">
+                                    {uploading ? `Subiendo… ${progress}%` : 'Arrastra un PDF aquí o haz clic para elegirlo'}
+                                </p>
+                                <p className="text-muted-foreground text-sm">Máximo 10 MB · PDF con texto (no escaneado)</p>
 
-                        {error && (
-                            <p className="mt-3 flex items-center gap-2 text-sm text-destructive">
-                                <AlertCircle className="size-4" />
-                                {error}
-                            </p>
-                        )}
-                    </CardContent>
-                </Card>
+                                {/* Input real, escondido: la zona de arriba lo "clickea" */}
+                                <input
+                                    ref={inputRef}
+                                    type="file"
+                                    accept="application/pdf"
+                                    className="hidden"
+                                    onChange={(e) => upload(e.target.files?.[0])}
+                                />
+                            </div>
+
+                            {error && (
+                                <p className="text-destructive mt-3 flex items-center gap-2 text-sm">
+                                    <AlertCircle className="size-4" />
+                                    {error}
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
 
                 {/* ─── Lista de documentos ────────────────────────────────── */}
                 <Card>
                     <CardHeader>
-                        <CardTitle>Mis documentos</CardTitle>
+                        <CardTitle>Documentos</CardTitle>
+                        <CardDescription>De los recursos a los que tiene acceso tu perfil.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         {documents.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">Todavía no has subido documentos.</p>
+                            <p className="text-muted-foreground text-sm">
+                                {canUpload
+                                    ? 'Todavía no hay documentos.'
+                                    : 'Tu perfil todavía no tiene recursos asignados. Pídeselo a un administrador.'}
+                            </p>
                         ) : (
                             <ul className="divide-y">
                                 {documents.map((doc) => (
                                     <li key={doc.id} className="flex items-start gap-3 py-3">
-                                        <FileText className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                                        <FileText className="text-muted-foreground mt-0.5 size-5 shrink-0" />
 
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate font-medium">{doc.name}</p>
-                                            <p className="text-sm text-muted-foreground">
+                                            <p className="text-muted-foreground text-sm">
+                                                <span className="font-medium">{doc.collection}</span>
+                                                {' · '}
                                                 {formatBytes(doc.size_bytes)}
                                                 {doc.pages !== null && ` · ${doc.pages} páginas`}
                                                 {' · '}
                                                 {new Date(doc.created_at).toLocaleString('es-CL')}
                                             </p>
-                                            {doc.status === 'failed' && doc.error && (
-                                                <p className="mt-1 text-sm text-destructive">{doc.error}</p>
-                                            )}
+                                            {doc.status === 'failed' && doc.error && <p className="text-destructive mt-1 text-sm">{doc.error}</p>}
                                         </div>
 
                                         <Badge variant={badgeVariant[doc.status]} className="shrink-0 gap-1">
@@ -184,6 +226,17 @@ export default function DocumentsIndex({ documents }: { documents: DocumentItem[
                                             {doc.status === 'ready' && <CheckCircle2 className="size-3" />}
                                             {doc.status_label}
                                         </Badge>
+
+                                        {doc.can_delete && (
+                                            <button
+                                                type="button"
+                                                onClick={() => remove(doc)}
+                                                title="Borrar documento"
+                                                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive shrink-0 rounded p-1"
+                                            >
+                                                <Trash2 className="size-4" />
+                                            </button>
+                                        )}
                                     </li>
                                 ))}
                             </ul>

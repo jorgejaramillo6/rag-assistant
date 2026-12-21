@@ -1,5 +1,14 @@
 <?php
 
+use App\Models\Document;
+use App\Services\Llm\ChatModel;
+use App\Services\QueryUnderstanding;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Pgvector\Laravel\Vector;
+use Tests\Fakes\FakeChatModel;
+use Tests\TestCase;
+
 /*
 |--------------------------------------------------------------------------
 | Test Case
@@ -11,8 +20,8 @@
 |
 */
 
-pest()->extend(Tests\TestCase::class)
-    ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+pest()->extend(TestCase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
 
 /*
@@ -41,7 +50,36 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/** Agrega un fragmento (todos con el mismo vector: estos tests no miden relevancia). */
+function chunkFor(Document $document, string $content): void
 {
-    // ..
+    $document->chunks()->create([
+        'page' => 1,
+        'chunk_index' => $document->chunks()->count(),
+        'content' => $content,
+        'embedding' => new Vector(array_fill(0, 384, 0.1)),
+    ]);
+}
+
+/** Usa $fake como modelo de lenguaje (para entender y para redactar), sin Ollama. */
+function useModel(FakeChatModel $fake): FakeChatModel
+{
+    app()->instance(ChatModel::class, $fake);
+    app()->when(QueryUnderstanding::class)->needs(ChatModel::class)->give(fn () => $fake);
+
+    return $fake;
+}
+
+/** Los eventos NDJSON que mandó el stream del chat. */
+function chatEvents(TestResponse $response): array
+{
+    return array_map(
+        fn (string $line) => json_decode($line, true),
+        array_values(array_filter(explode("\n", $response->streamedContent()))),
+    );
+}
+
+function eventOf(array $events, string $type): ?array
+{
+    return collect($events)->firstWhere('type', $type);
 }
