@@ -17,6 +17,7 @@ class EvaluateRag extends Command
         {--k=5 : Cuántas fuentes recupera la búsqueda}
         {--retrieval-only : Solo evalúa la búsqueda, sin redactar respuestas (más rápido)}
         {--no-understand : Se salta el paso "entender la pregunta" (para comparar antes/después)}
+        {--mode= : workflow (flujo fijo) o tools (llamado a funciones); por defecto, ASSISTANT_MODE}
         {--label=run : Nombre de esta corrida (ej: baseline, stemming, qwen7b)}';
 
     protected $description = 'Evalúa la calidad del RAG con un set de preguntas de respuesta conocida';
@@ -49,7 +50,7 @@ class EvaluateRag extends Command
         $bar = $this->output->createProgressBar(count($cases));
 
         foreach ($cases as $case) {
-            $results[] = $this->evaluateCase($rag, $user, $case, $k, $withLlm, $understand);
+            $results[] = $this->evaluateCase($rag, $user, $case, $k, $withLlm, $understand, $this->option('mode'));
             $bar->advance();
         }
 
@@ -66,7 +67,7 @@ class EvaluateRag extends Command
     }
 
     /** Corre UNA pregunta: búsqueda (+ LLM opcional) y calcula sus métricas. */
-    private function evaluateCase(RagAnswerer $rag, User $user, array $case, int $k, bool $withLlm, bool $understand): array
+    private function evaluateCase(RagAnswerer $rag, User $user, array $case, int $k, bool $withLlm, bool $understand, ?string $mode): array
     {
         $question = $case['question'];
         $sources = $this->expectedSources($case);
@@ -77,7 +78,7 @@ class EvaluateRag extends Command
 
         // --- 1) Entender + búsqueda (el mismo camino que usa el chat) ---
         // "history" = conversación previa, para preguntas de seguimiento ("¿y los extralegales?")
-        $plan = $rag->prepare($user, $question, $k, $understand, $case['history'] ?? []);
+        $plan = $rag->prepare($user, $question, $k, $understand, $case['history'] ?? [], mode: $mode);
         $hits = $plan->hits->values();
         $retrieved = $hits->map(fn (SearchHit $h) => $this->label($h->documentName, $h->page))->all();
 
@@ -119,6 +120,7 @@ class EvaluateRag extends Command
             'understood_as' => $plan->understanding->question,
             'intent' => $plan->understanding->intent,
             'search_query' => $plan->understanding->searchQuery,
+            'tools' => $plan->trace,
             'answerable' => $answerable,
             'expected' => collect($sources)
                 ->flatMap(fn ($s) => array_map(fn ($p) => $this->label($s['document'] ?? '*', $p), $s['pages']))
@@ -210,6 +212,7 @@ class EvaluateRag extends Command
         return [
             'label' => $this->option('label'),
             'understand' => ! $this->option('no-understand'),
+            'mode' => $this->option('mode') ?? config('services.assistant.mode'),
             'date' => now()->toDateTimeString(),
             'model' => config('services.llm.provider').':'.config('services.ollama.model'),
             'k' => $k,
@@ -255,6 +258,9 @@ class EvaluateRag extends Command
         foreach ($failed as $r) {
             $this->line("• {$r['question']}");
             $this->line("  entendió: {$r['intent']} · búsqueda: «{$r['search_query']}»");
+            foreach ($r['tools'] ?? [] as $step) {
+                $this->line(sprintf('  herramienta: %s(%s)', $step['tool'], json_encode($step['arguments'], JSON_UNESCAPED_UNICODE)));
+            }
             $this->line('  esperaba ['.implode(', ', $r['expected']).'] · obtuvo ['.implode(', ', $r['retrieved']).']');
             if ($r['answer'] !== null) {
                 $this->line('  respuesta: '.Str::limit(str_replace("\n", ' ', $r['answer']), 200));

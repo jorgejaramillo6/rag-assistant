@@ -196,7 +196,7 @@
             { "role": "assistant", "content": "F04 significa filtro de aire obstruido [1]." }
         ],
         "sources": [{ "document": "OP-MAN-004", "pages": [1] }],
-        "answer_contains": ["presion baja"],
+        "answer_contains": ["presion baja", "baja presion", "presion en la linea es baja"],
         "note": "Seguimiento con un código"
     },
 

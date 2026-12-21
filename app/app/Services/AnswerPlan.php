@@ -20,5 +20,6 @@ final readonly class AnswerPlan
         public Collection $hits,
         public ?Document $document = null,  // documento al que se acotó la búsqueda (elegido o nombrado)
         public ?Collection $catalog = null, // documentos a listar (intención catálogo)
+        public array $trace = [],            // modo herramientas: cada paso (herramienta, argumentos, ms)
     ) {}
 }

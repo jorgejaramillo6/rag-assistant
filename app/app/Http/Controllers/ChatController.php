@@ -90,6 +90,8 @@ class ChatController extends Controller
                     'intent' => $understanding->intent,
                     'question' => $understanding->question,
                     'search_query' => $understanding->searchQuery,
+                    // Modo herramientas: qué herramientas eligió el modelo y con qué argumentos
+                    'tools' => array_map(fn (array $s) => ['name' => $s['tool'], 'arguments' => $s['arguments']], $plan->trace),
                 ]);
 
                 // Documento en el que se buscó (elegido o nombrado): el chat lo deja fijado

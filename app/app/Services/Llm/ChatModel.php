@@ -28,4 +28,15 @@ interface ChatModel
      * @return array<string, mixed>
      */
     public function json(string $system, string $prompt, array $schema): array;
+
+    /**
+     * LLAMADO A FUNCIONES: se le describen herramientas al modelo y él decide
+     * cuál usar y con qué argumentos. El modelo NO las ejecuta: devuelve su
+     * elección y el código la ejecuta (con la regla de acceso de siempre).
+     *
+     * @param  list<array<string, mixed>>  $messages  Conversación (incluye resultados de herramientas)
+     * @param  list<array<string, mixed>>  $tools  Herramientas en formato JSON Schema
+     * @return array{content: string, tool_calls: list<array{name: string, arguments: array<string, mixed>}>}
+     */
+    public function tools(string $system, array $messages, array $tools): array;
 }

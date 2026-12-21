@@ -27,6 +27,10 @@ class RagAnswerer
         2. Después de cada afirmación, cita el fragmento entre corchetes, por ejemplo [1] o [2][3].
         3. Si los fragmentos no contienen la respuesta, di exactamente: "No encontré esa información en tus documentos."
         4. Responde en español, de forma clara y breve (máximo 5 oraciones).
+        5. Escribe oraciones completas con tus palabras: no copies filas de tablas ni encabezados.
+
+        Ejemplo: si un fragmento dice "Operaciones 620 672 +8,4%" bajo "Presupuesto Real Variación",
+        responde: "El presupuesto de Operaciones fue de $620 millones y el gasto real, $672 millones [1]."
         TXT;
 
     private const SMALL_TALK_PROMPT = <<<'TXT'
@@ -50,6 +54,7 @@ class RagAnswerer
         private ChatModel $llm, // ← Laravel entrega OllamaChat (ver AppServiceProvider)
         private QueryUnderstanding $understanding,
         private DocumentAccess $access,
+        private ToolPlanner $tools,
     ) {}
 
     /**
@@ -62,10 +67,15 @@ class RagAnswerer
      *
      * @param  list<array{role: string, content: string}>  $history  Conversación previa (memoria)
      */
-    public function prepare(User $user, string $question, int $limit = 5, bool $understand = true, array $history = [], ?string $documentId = null): AnswerPlan
+    public function prepare(User $user, string $question, int $limit = 5, bool $understand = true, array $history = [], ?string $documentId = null, ?string $mode = null): AnswerPlan
     {
+        // Modo "llamado a funciones": el modelo elige las herramientas (ver ToolPlanner)
+        if ($understand && ($mode ?? config('services.assistant.mode')) === 'tools') {
+            return $this->tools->plan($this, $user, $question, $limit, $history, $documentId);
+        }
+
         $document = $documentId !== null
-            ? $this->readyDocuments($user)->firstWhere('id', $documentId)
+            ? $this->ownDocument($user, $documentId)
             : $this->mentionedDocument($user, $question);
 
         $understanding = $understand
@@ -94,6 +104,12 @@ class RagAnswerer
             $this->retrieve($user, $understanding->question, $limit, $scope->documentId ? $scope : null, $understanding->searchQuery),
             $document,
         );
+    }
+
+    /** Un documento listo del usuario por su id; null si no existe o no lo puede ver. */
+    public function ownDocument(User $user, string $documentId): ?Document
+    {
+        return $this->readyDocuments($user)->firstWhere('id', $documentId);
     }
 
     /**
@@ -198,7 +214,7 @@ class RagAnswerer
      *
      * @return Collection<int, Document>
      */
-    private function catalogDocuments(User $user, string $question): Collection
+    public function catalogDocuments(User $user, string $question): Collection
     {
         $documents = $this->readyDocuments($user);
 

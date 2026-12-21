@@ -44,6 +44,43 @@ class OllamaChat implements ChatModel
         return json_decode($response->json('message.content') ?? '', true, flags: JSON_THROW_ON_ERROR);
     }
 
+    public function tools(string $system, array $messages, array $tools): array
+    {
+        $response = Http::timeout(60)
+            ->post($this->baseUrl.'/api/chat', [
+                'model' => $this->model,
+                'stream' => false,
+                'tools' => $tools,
+                'messages' => [
+                    ['role' => 'system', 'content' => $system],
+                    ...$messages,
+                ],
+                'options' => [
+                    'temperature' => 0,
+                    'num_ctx' => 4096,
+                    // Solo queremos su DECISIÓN (qué herramienta usar), no un texto largo:
+                    // si decide responder en vez de llamar herramientas, lo cortamos pronto.
+                    'num_predict' => 256,
+                ],
+            ])
+            ->throw();
+
+        $calls = array_map(function (array $call): array {
+            $arguments = $call['function']['arguments'] ?? [];
+
+            return [
+                'name' => (string) ($call['function']['name'] ?? ''),
+                // Algunos modelos mandan los argumentos como texto JSON
+                'arguments' => is_string($arguments) ? (json_decode($arguments, true) ?: []) : (array) $arguments,
+            ];
+        }, $response->json('message.tool_calls') ?? []);
+
+        return [
+            'content' => (string) ($response->json('message.content') ?? ''),
+            'tool_calls' => $calls,
+        ];
+    }
+
     public function stream(string $system, array $messages): Generator
     {
         $response = Http::timeout(120)

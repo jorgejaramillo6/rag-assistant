@@ -14,7 +14,8 @@ class AskQuestion extends Command
 {
     protected $signature = 'rag:ask
         {question : Pregunta en lenguaje natural}
-        {--user= : ID del usuario (por defecto, el primero)}';
+        {--user= : ID del usuario (por defecto, el primero)}
+        {--mode= : workflow (flujo fijo) o tools (llamado a funciones); por defecto, ASSISTANT_MODE}';
 
     protected $description = 'Pregunta a tus documentos (búsqueda híbrida + LLM) desde la consola';
 
@@ -29,12 +30,15 @@ class AskQuestion extends Command
         $start = microtime(true);
 
         // 1) Qué entendió y qué fuentes encontró (así se ve qué le pasamos al modelo)
-        $plan = $rag->prepare($user, $question);
+        $plan = $rag->prepare($user, $question, mode: $this->option('mode'));
         $u = $plan->understanding;
 
         $this->info('Entendido:');
         $this->line("  intención: {$u->intent}".($u->fallback ? ' (falló el paso de entender)' : ''));
         $this->line("  búsqueda:  {$u->searchQuery}");
+        foreach ($plan->trace as $step) {
+            $this->line(sprintf('  herramienta: %s(%s) → %d resultados, %d ms', $step['tool'], json_encode($step['arguments'], JSON_UNESCAPED_UNICODE), $step['results'], $step['ms']));
+        }
         $this->newLine();
 
         $this->info('Fuentes:');

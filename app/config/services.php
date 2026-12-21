@@ -43,6 +43,12 @@ return [
         'provider' => env('LLM_PROVIDER', 'ollama'),
     ],
 
+    // Cómo decide el asistente: 'workflow' (flujo fijo: entender → buscar)
+    // o 'tools' (llamado a funciones: el modelo elige las herramientas)
+    'assistant' => [
+        'mode' => env('ASSISTANT_MODE', 'workflow'),
+    ],
+
     // Servidor de modelos local
     'ollama' => [
         'url' => env('OLLAMA_URL', 'http://ollama:11434'),

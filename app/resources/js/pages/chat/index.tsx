@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
-import { Bot, FileText, Loader2, MessageSquarePlus, Search, Send, Sparkles, Square, Target, User, X } from 'lucide-react';
+import { Bot, FileText, Loader2, MessageSquarePlus, Search, Send, Sparkles, Square, Target, User, Wrench, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Asistente', href: '/chat' }];
@@ -18,7 +18,9 @@ type DocumentRef = { id: string; title: string };
 type CatalogDocument = DocumentRef & { resource: string };
 
 // Lo que el asistente entendió antes de buscar (paso ① del backend)
-type Understanding = { intent: 'documents' | 'smalltalk' | 'catalog'; question: string; search_query: string };
+// tools: en modo "llamado a funciones", qué herramientas eligió el modelo
+type ToolCall = { name: string; arguments: Record<string, unknown> };
+type Understanding = { intent: 'documents' | 'smalltalk' | 'catalog'; question: string; search_query: string; tools?: ToolCall[] };
 
 type Message = {
     id: number;
@@ -169,9 +171,9 @@ export default function Chat() {
                             break;
                         }
                         case 'understanding': {
-                            const { intent, question, search_query } = event;
+                            const { intent, question, search_query, tools } = event;
                             const completed = question.trim() !== text;
-                            updateMessage(botId, () => ({ understanding: { intent, question, search_query, completed } }));
+                            updateMessage(botId, () => ({ understanding: { intent, question, search_query, tools, completed } }));
                             break;
                         }
                         case 'scope': {
@@ -323,10 +325,21 @@ export default function Chat() {
                                                         Busqué solo en: <span className="text-foreground font-medium">{m.scope.title}</span>
                                                     </p>
                                                 )}
-                                                <p className="flex items-center gap-1">
-                                                    <Search className="size-3.5" />
-                                                    También busqué: «{m.understanding.search_query}»
-                                                </p>
+                                                {m.understanding.tools?.length ? (
+                                                    // Modo herramientas: lo que DECIDIÓ el modelo, paso a paso
+                                                    m.understanding.tools.map((t, i) => (
+                                                        <p key={i} className="flex items-center gap-1">
+                                                            <Wrench className="size-3.5" />
+                                                            Usé {t.name.replaceAll('_', ' ')}
+                                                            {typeof t.arguments.consulta === 'string' && <>: «{t.arguments.consulta}»</>}
+                                                        </p>
+                                                    ))
+                                                ) : (
+                                                    <p className="flex items-center gap-1">
+                                                        <Search className="size-3.5" />
+                                                        También busqué: «{m.understanding.search_query}»
+                                                    </p>
+                                                )}
                                             </div>
                                         )}
                                         {m.catalog ? (

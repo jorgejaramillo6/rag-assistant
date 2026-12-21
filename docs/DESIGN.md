@@ -126,6 +126,36 @@ documentos, archivos o recursos (`QueryUnderstanding::CATALOG_WORDS`); si no, se
 
 | Golden set v4, + alcance por documento (click o código nombrado) | 100% | 0.85 | 90% | 88% | 100% |
 
+| Redacción: reglas largas + ejemplo de tabla | 100% | 0.85 | 84% | 97% | 100% |
+| Redacción: reglas cortas, sin ejemplo | 100% | 0.85 | 87% | **25%** | 100% |
+| Redacción: reglas originales + "no copies tablas" + ejemplo corto (elegida) | 100% | 0.85 | 87% | 97% | 100% |
+
+| Modelo 7B redacta, 3B entiende (RTX 2050 4 GB: 55% CPU / 45% GPU) | 100% | 0.85 | 90% | 100% | 100% |
+| Modelo 7B en ambos pasos (misma GPU) | 100% | 0.88 | **94%** | 100% | 100% |
+
+| Llamado a funciones, 3B, sin protección | **19%** | 0.19 | 16% | 19% | 33% |
+| Llamado a funciones, 3B + protección (usó herramientas en 7 de 35) | 100% | 0.85 | 84% | 100% | 100% |
+| Llamado a funciones, 7B + protección (usó herramientas en 15 de 35) | 97% | 0.84 | 94% | 100% | 100% |
+
+**Flujo fijo vs llamado a funciones** (`ASSISTANT_MODE=workflow|tools`, `ToolPlanner`): el modelo
+elige entre `buscar_en_documentos` y `listar_documentos`; el código las ejecuta con `DocumentAccess`.
+Bucle acotado (2 vueltas × 2 herramientas), vuelta al flujo fijo si el modelo falla, traza por paso
+en el chat, en `rag:eval` y en el log `rag.tools`. Medido: el 3B casi nunca llama herramientas (respondía
+con otra pregunta: recall 19%). Con la protección "sin herramientas → flujo fijo" vuelve a 100%, pero
+no supera al flujo fijo y es más lento (4,7 s vs 2,5 s con 3B; 29 s vs 15 s con 7B). **Se mantiene el
+flujo fijo por defecto**: con un catálogo de herramientas tan chico, decidir con código es más
+confiable y barato. El modo herramientas queda para cuando haya más herramientas que un flujo fijo
+no pueda cubrir (ej: consultas a una API de órdenes de trabajo).
+
+**3B vs 7B:** el 7B responde mejor (94% vs 87%, lee bien las tablas de aprobación) pero en una GPU de
+4 GB no cabe y corre mitad en CPU: 15 s promedio vs 2,5 s. Mezclar 3B y 7B es peor (18 s) porque
+Ollama alterna los dos modelos en memoria. Se deja configurable con `OLLAMA_MODEL`; el 3B es el
+valor por defecto para este equipo, el 7B para un servidor con ≥ 8 GB de VRAM.
+
+**Redacción clara:** el 3B copiaba filas de tablas ("Alojamiento en regiones (tope por noche) $70.000")
+y empezaba con la cita. Con un prompt largo se rendía más ("No encontré…" con la fuente correcta);
+con uno corto dejaba de citar. Se eligió el intermedio: oraciones completas y cita al final.
+
 **Alcance por documento:** el catálogo y las fuentes del chat son clickeables; el documento elegido
 queda fijado ("Buscando solo en: X") y se envía como `document_id`. Si el mensaje nombra el código
 ("FI-INF-008") o el título de un documento **propio**, se fija solo y gana sobre "catálogo". Un id
