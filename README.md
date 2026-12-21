@@ -1,5 +1,7 @@
 # Portal Documental: asistente de documentos con IA (RAG)
 
+[![CI](https://github.com/jorgejaramillo6/rag-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/jorgejaramillo6/rag-assistant/actions/workflows/ci.yml)
+
 Los empleados de una empresa preguntan en lenguaje natural sobre sus documentos internos
 (reglamentos, procedimientos, políticas, informes) y reciben una respuesta **con la fuente
 exacta**: documento y página. Cada persona ve **solo las áreas que le corresponden**, y
